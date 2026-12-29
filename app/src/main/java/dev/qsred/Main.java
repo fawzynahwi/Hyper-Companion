@@ -319,7 +319,7 @@ public class Main extends Activity {
         tab = n;
         title.setText(TABS[n]);
         title.setTextSize(30);
-        String[] about = {"Colors, tile icons and size", "Height, clock and battery", "Recents and volume keys", "Theme, accent and backup"};
+        String[] about = {"Colors, tile icons and size", "Height, clock and battery", "Recents and volume panel", "Theme, accent and backup"};
         subtitle.setText(about[n]);
         for (int i = 0; i < 4; i++) {
             pages[i].setVisibility(i == n ? View.VISIBLE : View.GONE);
@@ -404,7 +404,7 @@ public class Main extends Activity {
     }
 
     void systemPage(LinearLayout page) {
-        section(page, "Volume key shortcuts", 8);
+        section(page, "Volume panel", 8);
         LinearLayout c = box(LinearLayout.VERTICAL);
         c.setPadding(dp(16), dp(14), dp(16), dp(14));
         c.setBackground(round(cardColor, 22));
@@ -427,7 +427,7 @@ public class Main extends Activity {
             }
         });
         add(c, text("Works through the system, so there is no accessibility service. Enable this module for System Framework in LSPosed and reboot once. Changes here apply immediately after that.", 13, dimColor, false), -1, -2, 10);
-        section(page, "Shortcuts", 24);
+        add(page, text("Shortcuts", 18, fgColor, true), -1, -2, 24);
         for (String[] g : GESTURES) gestureRow(page, g);
         add(page, text("With the screen off, a single volume press is delayed by about a third of a second when a double or triple press is set for that key.", 13, dimColor, false), -1, -2, 12);
     }

@@ -6,8 +6,8 @@ android {
         applicationId 'dev.qsred'
         minSdk 26
         targetSdk 34
-        versionCode 45
-        versionName '23.0'
+        versionCode 46
+        versionName '24.0'
     }
     signingConfigs {
         release {

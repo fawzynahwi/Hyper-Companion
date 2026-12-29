@@ -18,7 +18,6 @@ final class Fold {
         if (s.equals("Clock and icons")) return "Clock";
         if (s.equals("Battery icon")) return "Battery";
         if (s.equals("Recents bend")) return "Recents";
-        if (s.equals("Volume key shortcuts")) return "Volume keys";
         if (s.equals("Color")) return "Accent";
         return s;
     }
