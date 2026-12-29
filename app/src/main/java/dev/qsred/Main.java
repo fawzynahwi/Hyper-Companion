@@ -53,6 +53,7 @@ public class Main extends Activity {
         accent = app().getBoolean("monet", false)
             ? you(night ? "system_accent1_200" : "system_accent1_600", Hook.RED)
             : app().getInt("accent", Hook.RED);
+        if (!night) bgColor = Hero.mix(0xFFF8F8FA, accent, 0.045f);
         onAccent = (Color.red(accent) * 3 + Color.green(accent) * 6 + Color.blue(accent)) > 1500 ? Color.BLACK : Color.WHITE;
         getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(bgColor));
         getWindow().setStatusBarColor(bgColor);
@@ -82,7 +83,7 @@ public class Main extends Activity {
     int dp(int v) { return (int) (v * getResources().getDisplayMetrics().density); }
     GradientDrawable round(int color, int radius) {
         GradientDrawable g = new GradientDrawable(); g.setColor(color); g.setCornerRadius(dp(radius));
-        if (color == cardColor) g.setStroke(dp(1), (fgColor & 0xFFFFFF) | 0x14000000);
+        if (color == cardColor) g.setStroke(dp(1), (cardColor == 0xFFFFFFFF ? accent & 0xFFFFFF | 0x18000000 : fgColor & 0xFFFFFF | 0x14000000));
         return g;
     }
     static String hex(int c) { return String.format("#%06X", c & 0xFFFFFF); }
@@ -154,13 +155,14 @@ public class Main extends Activity {
             stack.addView(pages[i]);
         }
         LinearLayout content = box(LinearLayout.VERTICAL);
-        content.setPadding(dp(18), dp(28), dp(18), dp(180));
-        title = text("", 32, fgColor, true);
-        title.setPadding(dp(6), 0, 0, 0);
-        content.addView(title);
-        subtitle = text("", 14, dimColor, false);
-        subtitle.setPadding(dp(6), dp(2), 0, dp(12));
-        content.addView(subtitle);
+        content.setPadding(dp(14), dp(10), dp(14), dp(180));
+        Hero hero = new Hero(this, accent);
+        hero.setPadding(dp(22), dp(22), dp(22), dp(22));
+        title = text("", 34, onAccent, true);
+        hero.addView(title);
+        subtitle = text("", 14, (onAccent & 0xFFFFFF) | 0xCC000000, false);
+        hero.addView(subtitle);
+        content.addView(hero, new LinearLayout.LayoutParams(-1, dp(190)));
         content.addView(stack);
         section(pages[0], "Colors", 8);
         colorRow(pages[0], "Tile background", false);
@@ -195,21 +197,19 @@ public class Main extends Activity {
         source = new dev.qsred.glass.GlassSource(this);       // the page the glass bar frosts
         source.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
         root.addView(source, new FrameLayout.LayoutParams(-1, -1));
-        GradientDrawable glow = new GradientDrawable();
-        glow.setGradientType(GradientDrawable.RADIAL_GRADIENT);
-        glow.setGradientRadius(dp(320));
-        glow.setGradientCenter(0.15f, 0f);
-        glow.setColors(new int[]{(accent & 0xFFFFFF) | 0x50000000, accent & 0xFFFFFF});
-        source.setBackground(glow);
+        
 
         LinearLayout bottom = box(LinearLayout.VERTICAL);
         bottom.setPadding(dp(16), 0, dp(16), dp(14));
         apply = button("Apply changes", true, new View.OnClickListener() { public void onClick(View v) {
             su("settings put global qsred_tile '" + hex(tileColor) + "' && settings put global qsred_icon '" + hex(iconColor) + "' && settings put global qsred_dpi " + (dpiOn ? dpi : 0) + " && settings put global qsred_battery " + battery + " && settings put global qsred_sb " + (sbOn ? sbDp : 0) + " && settings put global qsred_clock " + clockPct + " && settings put global qsred_notif " + notifPct + " && settings put global qsred_black " + (blackOn ? 1 : 0) + " && settings put global qsred_wifi_std " + (wifiStdHide ? 1 : 0) + " && settings put global qsred_bend " + (bendOn ? bendAmt : 0) + " && settings put global qsred_bend_style " + bendStyle + " && killall com.android.systemui", null);
         }});
+        GradientDrawable go = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{accent, Hero.mix(accent, Color.BLACK, 0.35f)});
+        go.setCornerRadius(dp(28));
+        apply.setBackground(press(go));
         apply.setElevation(dp(8));
         bounce(apply);
-        LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(-2, dp(48));
+        LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(-1, dp(56));
         ap.gravity = Gravity.CENTER_HORIZONTAL;
         ap.bottomMargin = dp(10);
         apply.setPadding(dp(28), 0, dp(28), 0);
@@ -296,11 +296,17 @@ public class Main extends Activity {
         return super.dispatchTouchEvent(e);
     }
 
+    public void onBackPressed() {
+        if (Fold.back()) return;
+        if (tab != 0) { slideDir = -1; select(0); } else super.onBackPressed();
+    }
+
     void select(int n) {
+        if (animate && n != tab) Fold.reset();
         boolean changed = animate && n != tab;
         tab = n;
         title.setText(n == 0 ? "Hyper Companion" : TABS[n]);
-        title.setTextSize(n == 0 ? 28 : 32);
+        title.setTextSize(n == 0 ? 30 : 36);
         String[] about = {"Control center colors, icons and size", "Height, clock, icons and battery", "Recents bend", "Volume key shortcuts", "Appearance and backup"};
         subtitle.setText(about[n]);
         for (int i = 0; i < 5; i++) {
