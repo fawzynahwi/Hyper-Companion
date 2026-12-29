@@ -104,7 +104,7 @@ public class Main extends Activity {
 
     static final String[] TABS = {"Control center", "Status bar", "Gestures", "App"};
     final LinearLayout[] pages = new LinearLayout[4];
-    final ImageView[] items = new LinearLayout[4];
+    final LinearLayout[] items = new LinearLayout[4];
     TextView title, subtitle;
     dev.qsred.glass.GlassView glass;
     dev.qsred.glass.GlassSource source;
