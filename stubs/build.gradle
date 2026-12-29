@@ -1,6 +1,0 @@
-plugins { id 'com.android.library' }
-android {
-    namespace 'dev.qsred.stubs'
-    compileSdk 34
-    defaultConfig { minSdk 26 }
-}
