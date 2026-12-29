@@ -1,134 +1,79 @@
 package dev.qsred;
-import android.graphics.Color;
-import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.LayerDrawable;
-import android.graphics.drawable.ClipDrawable;
-import android.graphics.drawable.Drawable;
 import android.content.res.ColorStateList;
+import android.graphics.Color;
+import android.graphics.drawable.*;
 import android.view.*;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.*;
 import java.util.ArrayList;
+import java.util.HashMap;
 
-/** Each tab is a list of sub-categories; tapping a row opens its own screen. */
+/** Splits a category into sub-categories switched by a segmented control. */
 final class Fold {
-    private static String open;
-    private static Runnable back;
+    private static final HashMap<String, Integer> chosen = new HashMap<String, Integer>();
 
-    static boolean back() {
-        if (back == null) return false;
-        back.run();
-        return true;
+    private static String shorten(String s) {
+        if (s.equals("Large tile icons")) return "Tile icons";
+        if (s.equals("Status bar height")) return "Height";
+        if (s.equals("Clock and icons")) return "Clock";
+        if (s.equals("Battery icon")) return "Battery";
+        if (s.equals("Recents bend")) return "Recents";
+        if (s.equals("Volume key shortcuts")) return "Volume keys";
+        if (s.equals("Color")) return "Accent";
+        return s;
     }
-    static void reset() { if (back != null) back.run(); }
 
-    static void apply(final Main m, final LinearLayout page) {
+    static void apply(final Main m, LinearLayout page) {
         style(m, page);
-        ArrayList<View> loose = new ArrayList<View>();
-        ArrayList<String> names = new ArrayList<String>();
-        ArrayList<LinearLayout> bodies = new ArrayList<LinearLayout>();
-        LinearLayout body = null;
         View[] kids = new View[page.getChildCount()];
         for (int i = 0; i < kids.length; i++) kids[i] = page.getChildAt(i);
         page.removeAllViews();
+        ArrayList<String> names = new ArrayList<String>();
+        final ArrayList<LinearLayout> bodies = new ArrayList<LinearLayout>();
         for (View k : kids) {
             if ("sec".equals(k.getTag())) {
                 names.add(((TextView) k).getText().toString());
-                bodies.add(body = m.box(LinearLayout.VERTICAL));
-            } else if (body == null) loose.add(k);
-            else body.addView(k);
+                bodies.add(m.box(LinearLayout.VERTICAL));
+            } else if (bodies.isEmpty()) page.addView(k);
+            else bodies.get(bodies.size() - 1).addView(k);
         }
-        for (View v : loose) page.addView(v);
-        if (names.size() < 2) {                       // nothing to nest
-            for (LinearLayout b : bodies) page.addView(b);
-            return;
-        }
-        final LinearLayout hub = m.box(LinearLayout.VERTICAL);
-        page.addView(hub);
-        hub.setBackground(m.round(m.cardColor, 24));
-        hub.setClipToOutline(true);
+        if (names.isEmpty()) return;
+        final Dock bar = new Dock(m, m.accent);
+        bar.setBackground(m.round(m.cardColor, 26));
+        bar.setPadding(m.dp(4), m.dp(4), m.dp(4), m.dp(4));
+        m.add(page, bar, -1, -2, 0);
+        final String key = names.get(0);
+        final TextView[] chips = new TextView[names.size()];
         for (int i = 0; i < names.size(); i++) {
-            final String name = names.get(i);
-            final LinearLayout detail = m.box(LinearLayout.VERTICAL);
-            TextView up = m.text("\u2039   " + name, 22, m.fgColor, true);
-            up.setPadding(m.dp(6), m.dp(14), 0, m.dp(8));
-            detail.addView(up);
-            detail.addView(bodies.get(i));
-            detail.setVisibility(View.GONE);
-            page.addView(detail);
-
-            if (i > 0) {
-                View line = new View(m);
-                line.setBackgroundColor((m.fgColor & 0xFFFFFF) | 0x12000000);
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, 1);
-                lp.leftMargin = m.dp(70);
-                hub.addView(line, lp);
-            }
-            View tile = row(m, name, bodies.get(i));
-            hub.addView(tile, new LinearLayout.LayoutParams(-1, -2));
-            final Runnable close = new Runnable() { public void run() {
-                back = null; open = null;
-                detail.setVisibility(View.GONE);
-                hub.setVisibility(View.VISIBLE);
-                enter(hub, -m.dp(60));
-            }};
-            final Runnable show = new Runnable() { public void run() {
-                back = close; open = name;
-                hub.setVisibility(View.GONE);
-                detail.setVisibility(View.VISIBLE);
-                enter(detail, m.dp(90));
-                m.scroll.scrollTo(0, 0);
-            }};
-            tile.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { show.run(); }});
-            up.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { close.run(); }});
-            if (name.equals(open)) { back = close; hub.setVisibility(View.GONE); detail.setVisibility(View.VISIBLE); }
+            final int n = i;
+            TextView c = m.text(shorten(names.get(i)), 14, m.dimColor, true);
+            c.setGravity(Gravity.CENTER);
+            c.setSingleLine(true);
+            chips[i] = c;
+            bar.addView(c, new LinearLayout.LayoutParams(0, m.dp(42), 1));
+            page.addView(bodies.get(i), new LinearLayout.LayoutParams(-1, -2));
+            c.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+                Integer was = chosen.get(key);
+                int old = was == null ? 0 : was;
+                if (old == n) return;
+                chosen.put(key, n);
+                show(m, bar, chips, bodies, n);
+                LinearLayout b = bodies.get(n);
+                b.setAlpha(0);
+                b.setTranslationX(m.dp(n > old ? 70 : -70));
+                b.animate().alpha(1).translationX(0).setDuration(340).setInterpolator(new DecelerateInterpolator(2.5f)).start();
+            }});
         }
+        Integer saved = chosen.get(key);
+        show(m, bar, chips, bodies, saved == null ? 0 : saved);
     }
 
-    private static View row(Main m, String name, View body) {
-        LinearLayout r = m.box(LinearLayout.HORIZONTAL);
-        r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setPadding(m.dp(16), m.dp(16), m.dp(18), m.dp(16));
-        r.setBackground(m.press(new GradientDrawable()));
-        TextView chip = m.text(name.substring(0, 1), 17, m.accent, true);
-        chip.setGravity(Gravity.CENTER);
-        chip.setBackground(m.round((m.accent & 0xFFFFFF) | 0x1C000000, 14));
-        r.addView(chip, new LinearLayout.LayoutParams(m.dp(40), m.dp(40)));
-        LinearLayout words = m.box(LinearLayout.VERTICAL);
-        words.setPadding(m.dp(14), 0, m.dp(8), 0);
-        words.addView(m.text(name, 17, m.fgColor, true));
-        ArrayList<String> found = new ArrayList<String>();
-        labels(body, found);
-        if (!found.isEmpty()) {
-            TextView about = m.text(android.text.TextUtils.join(" \u00B7 ", found), 13, m.dimColor, false);
-            about.setSingleLine(true);
-            about.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            words.addView(about);
+    private static void show(Main m, Dock bar, TextView[] chips, ArrayList<LinearLayout> bodies, int n) {
+        for (int i = 0; i < chips.length; i++) {
+            chips[i].setTextColor(i == n ? m.onAccent : m.dimColor);
+            bodies.get(i).setVisibility(i == n ? View.VISIBLE : View.GONE);
         }
-        r.addView(words, new LinearLayout.LayoutParams(0, -2, 1));
-        r.addView(m.text("\u203A", 24, m.dimColor, false));
-        return r;
-    }
-
-    private static void labels(View v, ArrayList<String> out) {
-        if (out.size() >= 3) return;
-        if (v instanceof TextView) {
-            String s = ((TextView) v).getText().toString().trim();
-            if (s.length() > 2 && s.length() < 24 && !s.startsWith("#")) out.add(s);
-        } else if (v instanceof ViewGroup) {
-            ViewGroup g = (ViewGroup) v;
-            for (int i = 0; i < g.getChildCount(); i++) labels(g.getChildAt(i), out);
-        }
-    }
-
-    private static void enter(ViewGroup g, int from) {
-        for (int i = 0; i < g.getChildCount(); i++) {
-            View v = g.getChildAt(i);
-            v.animate().cancel();
-            v.setAlpha(0); v.setTranslationX(from); 
-            v.animate().alpha(1).translationX(0).setStartDelay(i * 55L).setDuration(460)
-                .setInterpolator(new DecelerateInterpolator(2.5f)).start();
-        }
+        bar.move(n);
     }
 
     private static int mix(int a, int b, float t) {

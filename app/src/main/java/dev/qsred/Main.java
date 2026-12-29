@@ -102,9 +102,9 @@ public class Main extends Activity {
         catch (Exception e) { return def; }
     }
 
-    static final String[] TABS = {"Quick settings", "Status bar", "Launcher", "System", "Settings"};
-    final LinearLayout[] pages = new LinearLayout[5];
-    final ImageView[] items = new ImageView[5];
+    static final String[] TABS = {"Control center", "Status bar", "Gestures", "App"};
+    final LinearLayout[] pages = new LinearLayout[4];
+    final ImageView[] items = new LinearLayout[4];
     TextView title, subtitle;
     dev.qsred.glass.GlassView glass;
     dev.qsred.glass.GlassSource source;
@@ -149,18 +149,31 @@ public class Main extends Activity {
 
         FrameLayout root = new FrameLayout(this);
         FrameLayout stack = new FrameLayout(this);
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0; i < 4; i++) {
             pages[i] = box(LinearLayout.VERTICAL);
             stack.addView(pages[i]);
         }
         LinearLayout content = box(LinearLayout.VERTICAL);
         content.setPadding(dp(14), dp(10), dp(14), dp(180));
-        title = text("", 34, fgColor, true);
-        title.setPadding(dp(8), dp(36), 0, 0);
-        content.addView(title);
+        LinearLayout header = box(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setPadding(dp(6), dp(20), 0, dp(18));
+        LinearLayout words = box(LinearLayout.VERTICAL);
+        title = text("", 30, fgColor, true);
+        words.addView(title);
         subtitle = text("", 14, dimColor, false);
-        subtitle.setPadding(dp(8), dp(2), 0, dp(20));
-        content.addView(subtitle);
+        words.addView(subtitle);
+        header.addView(words, new LinearLayout.LayoutParams(0, -2, 1));
+        ImageView restart = new ImageView(this);
+        restart.setImageResource(R.drawable.nav_restart);
+        restart.setColorFilter(accent);
+        restart.setScaleType(ImageView.ScaleType.CENTER);
+        restart.setBackground(press(round(cardColor, 24)));
+        restart.setContentDescription("Restart System UI");
+        restart.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { confirmRestart(); }});
+        bounce(restart);
+        header.addView(restart, new LinearLayout.LayoutParams(dp(48), dp(48)));
+        content.addView(header);
         content.addView(stack);
         section(pages[0], "Colors", 8);
         colorRow(pages[0], "Tile background", false);
@@ -186,8 +199,8 @@ public class Main extends Activity {
         iconsCard(pages[1]);
         batteryCard(pages[1]);
         bendCard(pages[2]);
-        systemPage(pages[3]);
-        settingsPage(pages[4]);
+        systemPage(pages[2]);
+        settingsPage(pages[3]);
         for (LinearLayout pg : pages) Fold.apply(this, pg);
 
         scroll = new ScrollView(this);
@@ -216,20 +229,26 @@ public class Main extends Activity {
         nav.setBackground(pill);
         nav.setElevation(dp(10));
         nav.setPadding(dp(8), dp(8), dp(8), dp(8));
-        int[] icons = {R.drawable.nav_colors, R.drawable.nav_battery, R.drawable.nav_icons, R.drawable.nav_system, R.drawable.nav_settings, R.drawable.nav_restart};
-        for (int i = 0; i < 6; i++) {
+        int[] icons = {R.drawable.nav_colors, R.drawable.nav_battery, R.drawable.nav_icons, R.drawable.nav_settings};
+        String[] short_ = {"Control", "Status", "Gestures", "App"};
+        for (int i = 0; i < 4; i++) {
             final int n = i;
+            LinearLayout item = box(LinearLayout.HORIZONTAL);
+            item.setGravity(Gravity.CENTER);
             ImageView icon = new ImageView(this);
             icon.setImageResource(icons[i]);
-            icon.setScaleType(ImageView.ScaleType.CENTER);
-            icon.setContentDescription(i < 5 ? TABS[i] : "Restart System UI");
-            icon.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
-                if (n < 5) { slideDir = Integer.signum(n - tab); select(n); } else confirmRestart();
+            item.addView(icon);
+            TextView label = text(short_[i], 14, onAccent, true);
+            label.setSingleLine(true);
+            label.setPadding(dp(8), 0, 0, 0);
+            item.addView(label);
+            item.setContentDescription(TABS[i]);
+            item.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+                slideDir = Integer.signum(n - tab); select(n);
             }});
-            bounce(icon);
-            if (i < 5) items[i] = icon;
-            else { icon.setColorFilter(accent); icon.setBackground(press(round(Color.TRANSPARENT, 26))); }
-            nav.addView(icon, new LinearLayout.LayoutParams(0, dp(48), 1));
+            bounce(item);
+            items[i] = item;
+            nav.addView(item, new LinearLayout.LayoutParams(0, dp(48), 1));
         }
         if (app().getBoolean("glass", true) && Build.VERSION.SDK_INT >= 31) {
             nav.setBackground(null);
@@ -247,7 +266,7 @@ public class Main extends Activity {
         } else bottom.addView(nav, new LinearLayout.LayoutParams(-1, -2));
         root.addView(bottom, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
         setContentView(root);
-        select(b != null ? b.getInt("tab") : 0);
+        select(b != null ? Math.min(3, b.getInt("tab")) : 0);
     }
 
     void confirmRestart() {
@@ -285,39 +304,39 @@ public class Main extends Activity {
             float dx = e.getRawX() - swipeX, dy = e.getRawY() - swipeY;
             if (Math.abs(dx) > dp(90) && Math.abs(dx) > 2 * Math.abs(dy) && e.getEventTime() - swipeT < 700) {
                 int to = tab + (dx < 0 ? 1 : -1);
-                if (to >= 0 && to < 5) { slideDir = dx < 0 ? 1 : -1; select(to); }
+                if (to >= 0 && to < 4) { slideDir = dx < 0 ? 1 : -1; select(to); }
             }
         } else if (a == MotionEvent.ACTION_CANCEL) swipeOk = false;
         return super.dispatchTouchEvent(e);
     }
 
     public void onBackPressed() {
-        if (Fold.back()) return;
         if (tab != 0) { slideDir = -1; select(0); } else super.onBackPressed();
     }
 
     void select(int n) {
-        if (animate && n != tab) Fold.reset();
         boolean changed = animate && n != tab;
         tab = n;
-        title.setText(n == 0 ? "Hyper Companion" : TABS[n]);
-        title.setTextSize(n == 0 ? 30 : 36);
-        String[] about = {"Control center colors, icons and size", "Height, clock, icons and battery", "Recents bend", "Volume key shortcuts", "Appearance and backup"};
+        title.setText(TABS[n]);
+        title.setTextSize(30);
+        String[] about = {"Colors, tile icons and size", "Height, clock and battery", "Recents and volume keys", "Theme, accent and backup"};
         subtitle.setText(about[n]);
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0; i < 4; i++) {
             pages[i].setVisibility(i == n ? View.VISIBLE : View.GONE);
-            items[i].setColorFilter(i == n ? onAccent : dimColor);
-            items[i].setBackground(press(round(Color.TRANSPARENT, 26)));
+            boolean on = i == n;
+            ((ImageView) items[i].getChildAt(0)).setColorFilter(on ? onAccent : dimColor);
+            items[i].getChildAt(1).setVisibility(on ? View.VISIBLE : View.GONE);
+            ((LinearLayout.LayoutParams) items[i].getLayoutParams()).weight = on ? 2.4f : 1f;
+            items[i].requestLayout();
         }
-        nav.move(n);
+        final int at = n;
+        nav.post(new Runnable() { public void run() { nav.move(at); }});
         apply.setVisibility(n <= 1 ? View.VISIBLE : View.GONE);
         scroll.scrollTo(0, 0);
         if (changed) {
             android.view.animation.Interpolator ease = new android.view.animation.DecelerateInterpolator(2.5f);
             title.setAlpha(0f); title.setTranslationY(dp(14));
             title.animate().alpha(1f).translationY(0).setDuration(360).setInterpolator(ease).start();
-            items[n].setScaleX(0.6f); items[n].setScaleY(0.6f);
-            items[n].animate().scaleX(1f).scaleY(1f).setDuration(420).setInterpolator(new android.view.animation.OvershootInterpolator(3f)).start();
         }
         // Cards cascade in, from the side you travelled from
         for (int i = 0; i < pages[n].getChildCount(); i++) {
